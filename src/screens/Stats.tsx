@@ -23,8 +23,8 @@ export function Stats({ state, sessions, today }: { state: State; sessions: Sess
 
   return (
     <div className="stats">
-      <header className="page-head">
-        <h1 className="page-title">통계</h1>
+      <header className="spread page-head">
+        <h1>공부 기록</h1>
         <Segmented label="기간" value={span} onChange={setSpan} options={[['7', '최근 7일'], ['30', '최근 30일']]} />
       </header>
       <dl className="figures">
@@ -34,7 +34,7 @@ export function Stats({ state, sessions, today }: { state: State; sessions: Sess
         <div><dt>연속 공부</dt><dd>{run}일</dd></div>
       </dl>
       {total === 0 ? <p className="empty">아직 기록이 없어요. 타이머를 켜거나 타임테이블을 칠하면 여기에 그래프가 생겨요.</p> : (
-        <div className="charts">
+        <div className="spread charts">
           <section>
             <h2>날짜별 공부 시간</h2>
             <p className="readout" aria-live="polite">{shown ? `${formatDate(shown.date)} ${weekday(shown.date)}요일, ${formatDuration(shown.time)}` : '막대를 누르면 시간을 볼 수 있어요'}</p>

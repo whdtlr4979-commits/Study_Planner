@@ -28,4 +28,4 @@ npm run build
 - `src/store.ts`: 저장. 나중에 동기화를 붙일 때 바꿀 곳
 - `src/screens`: 화면
 
-글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)(SIL Open Font License)입니다.
+화면은 펼친 스프링 플래너를 본떴습니다. 인쇄된 양식은 [Pretendard](https://github.com/orioncactus/pretendard), 직접 쓴 내용은 손글씨 글꼴 [Hi Melody](https://fonts.google.com/specimen/Hi+Melody)를 씁니다(둘 다 SIL Open Font License).

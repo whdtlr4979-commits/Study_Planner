@@ -3,7 +3,7 @@ import { paint, type Session } from '../lib/sessions'
 import type { State } from '../lib/state'
 import { dayRange, formatDuration, formatTime, HOUR, MIN } from '../lib/time'
 import { update } from '../store'
-import { hue, Icon, Modal, SubjectSelect } from '../ui'
+import { hue, Modal, SubjectSelect } from '../ui'
 
 const CELL = 10 * MIN
 const ERASER = 'eraser'
@@ -67,7 +67,7 @@ export function Timetable({ state, sessions, date, now }: { state: State; sessio
   return (
     <section className="timetable" aria-label="타임테이블">
       <div className="section-head">
-        <h2>타임테이블</h2>
+        <h2 aria-label="타임테이블">TIME TABLE</h2>
         <button type="button" className="text-button" onClick={() => setTyping(true)}>시간 입력</button>
       </div>
       <div className="pens" role="group" aria-label="펜 고르기">
@@ -76,9 +76,9 @@ export function Timetable({ state, sessions, date, now }: { state: State; sessio
             onClick={() => setPen(pen === s.id ? null : s.id)}>{s.name}</button>
         ))}
         <button type="button" className="pen eraser" aria-pressed={pen === ERASER}
-          onClick={() => setPen(pen === ERASER ? null : ERASER)}><Icon name="eraser" />지우개</button>
+          onClick={() => setPen(pen === ERASER ? null : ERASER)}>지우개</button>
       </div>
-      <p className="hint">{pen ? '칸을 누르거나 드래그하세요. 다시 누르면 펜을 내려놓아요.' : '과목 펜을 고르면 칸을 칠할 수 있어요.'}</p>
+      <p className="hint">{pen ? '칸을 누르거나 드래그하세요. 펜을 다시 누르면 내려놓아요.' : '펜을 집어 칸을 칠해 보세요.'}</p>
       <div className="hours">
         <div className="hour-labels" aria-hidden="true">
           {Array.from({ length: rows }, (_, i) => <span key={i}>{new Date(dayStart + i * HOUR).getHours()}</span>)}

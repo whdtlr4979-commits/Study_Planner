@@ -45,7 +45,8 @@ export function Settings({ state }: { state: State }) {
 
   return (
     <div className="settings">
-      <h1 className="page-title">설정</h1>
+      <header className="spread page-head"><h1>설정</h1></header>
+      <div className="spread">
       <section>
         <h2>과목</h2>
         <ul className="subject-list">
@@ -69,6 +70,7 @@ export function Settings({ state }: { state: State }) {
           <p className="hidden-subjects">숨긴 과목: {hidden.map((s) => <button type="button" className="text-button" key={s.id} onClick={() => setSubject(s.id, { hidden: false })}>{s.name} 다시 보기</button>)}</p>
         )}
       </section>
+      <div>
       <section className="options">
         <h2>타이머와 하루</h2>
         <label>뽀모도로 집중 시간
@@ -82,8 +84,8 @@ export function Settings({ state }: { state: State }) {
         </label>
       </section>
       <section>
-        <h2>화면</h2>
-        <Segmented<Theme> label="화면 모드" value={settings.theme} onChange={(theme) => set({ theme })} options={[['auto', '기기 설정대로'], ['light', '밝게'], ['dark', '어둡게']]} />
+        <h2>종이</h2>
+        <Segmented<Theme> label="종이 색" value={settings.theme} onChange={(theme) => set({ theme })} options={[['light', '흰 종이'], ['dark', '검은 종이'], ['auto', '기기 설정대로']]} />
       </section>
       <section>
         <h2>백업</h2>
@@ -95,6 +97,8 @@ export function Settings({ state }: { state: State }) {
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
         </div>
       </section>
+      </div>
+      </div>
       {restoring && (
         <Modal title="백업 불러오기" onClose={() => setRestoring(null)}>
           <p>이 기기의 기록이 백업 내용으로 바뀌어요. 백업에는 할 일 {restoring.tasks.length}개, 공부 기록 {restoring.sessions.length}개가 들어 있어요.</p>

@@ -41,7 +41,7 @@ export function initialState(): State {
     sessions: [],
     events: [],
     notes: {},
-    settings: { dayStart: 6, focusMin: 25, breakMin: 5, theme: 'auto' },
+    settings: { dayStart: 6, focusMin: 25, breakMin: 5, theme: 'light' },
     timer: null,
   }
 }
@@ -110,7 +110,7 @@ export function parseState(raw: unknown): State | null {
       dayStart: inRange(settings.dayStart, 0, 12, base.settings.dayStart),
       focusMin: inRange(settings.focusMin, 1, 180, base.settings.focusMin),
       breakMin: inRange(settings.breakMin, 1, 60, base.settings.breakMin),
-      theme: settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'auto',
+      theme: settings.theme === 'auto' || settings.theme === 'dark' ? settings.theme : 'light',
     },
     timer: timerOk ? (t as unknown as Timer) : null,
   }

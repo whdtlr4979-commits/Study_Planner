@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { newId, sum, timeBySubject, type Session } from '../lib/sessions'
 import type { PlanEvent, State } from '../lib/state'
 import { achievement } from '../lib/stats'
@@ -6,6 +6,8 @@ import { addDays, addMonths, dayOfMonth, dayRange, dday, formatDate, formatDurat
 import { update } from '../store'
 import { hue, Icon, Modal, Segmented } from '../ui'
 import { STATUS_LABEL, StatusMark } from './Today'
+
+const col = (i: number) => ({ '--col': (i % 7) + 1, '--spread-col': (i % 7) + (i % 7 < 4 ? 1 : 2) }) as CSSProperties
 
 interface Props { state: State; sessions: Session[]; today: string; go: (hash: string) => void }
 
@@ -20,75 +22,10 @@ export function Calendar({ state, sessions, today, go }: Props) {
   const events = state.events.filter((e) => inView(e.date)).sort((a, b) => a.date.localeCompare(b.date))
   const total = days.filter(inView).reduce((n, d) => n + studied(d), 0)
 
-  return (
-    <div className="calendar">
-      <header className="page-head">
-        <div className="day-title">
-          <button type="button" className="ghost" onClick={() => step(-1)} aria-label={view === 'week' ? '지난주' : '지난달'}><Icon name="prev" /></button>
-          <h1>{view === 'week' ? `${formatDate(days[0])}~${formatDate(days[6])}` : formatMonth(cursor)}</h1>
-          <button type="button" className="ghost" onClick={() => step(1)} aria-label={view === 'week' ? '다음 주' : '다음 달'}><Icon name="next" /></button>
-          {!days.includes(today) && <button type="button" className="text-button" onClick={() => setCursor(today)}>오늘로</button>}
-        </div>
-        <Segmented label="보기" value={view} onChange={setView} options={[['week', '주간'], ['month', '월간']]} />
-      </header>
-      <p className="page-sum">공부 시간 <strong>{formatDuration(total)}</strong></p>
-
-      {view === 'week' ? (
-        <div className="week">
-          {days.map((d) => {
-            const tasks = state.tasks.filter((t) => t.date === d)
-            const rate = achievement(tasks)
-            const time = studied(d)
-            return (
-              <section key={d} className={d === today ? 'is-today' : ''}>
-                <button type="button" className="week-head" onClick={() => go(`today/${d}`)} aria-label={`${formatDate(d)} ${weekday(d)}요일 열기`}>
-                  <span>{weekday(d)}</span><strong>{dayOfMonth(d)}</strong>
-                  <small>{time > 0 ? formatDuration(time) : ''}{rate !== null && <span>{rate}%</span>}</small>
-                </button>
-                {state.events.filter((e) => e.date === d).map((e) => (
-                  <button type="button" key={e.id} className="event" onClick={() => setEditing(e)}>{e.title}</button>
-                ))}
-                <ul>
-                  {tasks.map((t) => {
-                    const subject = state.subjects.find((s) => s.id === t.subjectId)!
-                    return (
-                      <li key={t.id} style={hue(subject.color)} title={`${subject.name}: ${t.text} (${STATUS_LABEL[t.status]})`}>
-                        <StatusMark status={t.status} /><span>{t.text}</span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
-            )
-          })}
-        </div>
-      ) : (
-        <>
-          <div className="month">
-            {days.slice(0, 7).map((d) => <span key={d} className="month-weekday">{weekday(d)}</span>)}
-            {days.map((d) => {
-              const time = studied(d)
-              const level = time === 0 ? 0 : Math.min(4, 1 + Math.floor(time / (2 * HOUR)))
-              const list = state.events.filter((e) => e.date === d)
-              return (
-                <button type="button" key={d} data-level={level} className={`month-day${inView(d) ? '' : ' out'}${d === today ? ' is-today' : ''}`}
-                  aria-label={[formatDate(d), time > 0 && formatDuration(time), ...list.map((e) => e.title)].filter(Boolean).join(', ')}
-                  onClick={() => go(`today/${d}`)}>
-                  <strong>{dayOfMonth(d)}</strong>
-                  {time > 0 && <small>{Math.floor(time / HOUR)}:{String(Math.floor(time / 60_000) % 60).padStart(2, '0')}</small>}
-                  {list.slice(0, 2).map((e) => <span key={e.id} className="event">{e.title}</span>)}
-                </button>
-              )
-            })}
-          </div>
-          <p className="legend" aria-hidden="true">
-            {['2시간 미만', '2~4시간', '4~6시간', '6시간 이상'].map((t, i) => <span key={t}><i data-level={i + 1} />{t}</span>)}
-          </p>
-        </>
-      )}
-
+  const eventList = (
+    <section className="events">
       <div className="section-head">
-        <h2>일정</h2>
+        <h2>SCHEDULE</h2>
         <button type="button" className="text-button" onClick={() => setEditing('new')}>일정 추가</button>
       </div>
       {events.length ? (
@@ -101,7 +38,83 @@ export function Calendar({ state, sessions, today, go }: Props) {
             </li>
           ))}
         </ul>
-      ) : <p className="empty">시험이나 수행평가 날짜를 추가해 두면 여기에 모여요.</p>}
+      ) : <p className="empty">시험이나 수행평가 날짜를 적어 두세요.</p>}
+    </section>
+  )
+
+  return (
+    <div className="calendar">
+      <header className="spread page-head">
+        <div className="day-title">
+          <button type="button" className="ghost" onClick={() => step(-1)} aria-label={view === 'week' ? '지난주' : '지난달'}><Icon name="prev" /></button>
+          <h1>{view === 'week' ? `${formatDate(days[0])}~${formatDate(days[6])}` : formatMonth(cursor)}</h1>
+          <button type="button" className="ghost" onClick={() => step(1)} aria-label={view === 'week' ? '다음 주' : '다음 달'}><Icon name="next" /></button>
+          {!days.includes(today) && <button type="button" className="text-button" onClick={() => setCursor(today)}>오늘로</button>}
+        </div>
+        <div className="page-tools">
+          <p>TOTAL TIME <strong>{formatDuration(total)}</strong></p>
+          <Segmented label="보기" value={view} onChange={setView} options={[['week', '주간'], ['month', '월간']]} />
+        </div>
+      </header>
+
+      {view === 'week' ? (
+        <div className="week">
+          {days.map((d) => {
+            const tasks = state.tasks.filter((t) => t.date === d)
+            const rate = achievement(tasks)
+            const time = studied(d)
+            return (
+              <section key={d} className={d === today ? 'is-today' : ''}>
+                <button type="button" className="week-head" onClick={() => go(`today/${d}`)} aria-label={`${formatDate(d)} ${weekday(d)}요일 열기`}>
+                  <strong>{dayOfMonth(d)}</strong><span>{weekday(d)}</span>
+                  <small>{time > 0 ? formatDuration(time) : ''}{rate !== null && <span>{rate}%</span>}</small>
+                </button>
+                {state.events.filter((e) => e.date === d).map((e) => (
+                  <button type="button" key={e.id} className="event" onClick={() => setEditing(e)}>{e.title}</button>
+                ))}
+                <ul>
+                  {tasks.map((t) => {
+                    const subject = state.subjects.find((s) => s.id === t.subjectId)!
+                    return (
+                      <li key={t.id} style={hue(subject.color)} title={`${subject.name}: ${t.text} (${STATUS_LABEL[t.status]})`}>
+                        <span className="dot" /><span>{t.text}</span><StatusMark status={t.status} carried={t.carried} />
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )
+          })}
+          {eventList}
+        </div>
+      ) : (
+        <>
+          <div className="month">
+            {days.slice(0, 7).map((d, i) => <span key={d} style={col(i)} className="month-weekday">{weekday(d)}</span>)}
+            {days.map((d, i) => {
+              const time = studied(d)
+              const level = time === 0 ? 0 : Math.min(4, 1 + Math.floor(time / (2 * HOUR)))
+              const list = state.events.filter((e) => e.date === d)
+              return (
+                <button type="button" key={d} style={col(i)} className={`month-day${inView(d) ? '' : ' out'}${d === today ? ' is-today' : ''}`}
+                  aria-label={[formatDate(d), time > 0 && formatDuration(time), ...list.map((e) => e.title)].filter(Boolean).join(', ')}
+                  onClick={() => go(`today/${d}`)}>
+                  <strong>{dayOfMonth(d)}</strong>
+                  {time > 0 && <small data-level={level}>{Math.floor(time / HOUR)}:{String(Math.floor(time / 60_000) % 60).padStart(2, '0')}</small>}
+                  {list.slice(0, 2).map((e) => <span key={e.id} className="event">{e.title}</span>)}
+                </button>
+              )
+            })}
+          </div>
+          <div className="spread month-foot">
+          <p className="legend" aria-hidden="true">
+            {['2시간 미만', '2~4시간', '4~6시간', '6시간 이상'].map((t, i) => <span key={t}><i data-level={i + 1} />{t}</span>)}
+          </p>
+          {eventList}
+          </div>
+        </>
+      )}
+
       {editing && (
         <EventModal event={editing === 'new' ? undefined : editing} date={days.includes(today) ? today : inView(cursor) ? cursor : days[0]} onClose={() => setEditing(null)} />
       )}

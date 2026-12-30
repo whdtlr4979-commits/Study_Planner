@@ -2,18 +2,11 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import type { Subject } from './lib/state'
 
 const PATHS = {
-  today: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3',
-  timer: 'M12 8v5l3 2M9 2h6M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',
-  calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
-  stats: 'M5 20V11M12 20V4M19 20v-6',
-  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
-  play: 'M8 5l11 7-11 7z',
+  play: 'M8 5.5l10.5 6.5-10.5 6.5z',
   stop: 'M7 7h10v10H7z',
   prev: 'M14 6l-6 6 6 6',
   next: 'M10 6l6 6-6 6',
-  plus: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
-  eraser: 'M9 20h11M4.5 14.5l9-9 6 6-8.5 8.5H8z',
 }
 export type IconName = keyof typeof PATHS
 
@@ -35,6 +28,11 @@ export function Logo() {
         stroke="var(--pine)" strokeWidth="2.6" strokeLinecap="round" fill="none" />
     </svg>
   )
+}
+
+/** 손글씨 숫자는 폭이 제각각이라, 시계가 흔들리지 않게 글자마다 같은 폭을 준다 */
+export function Digits({ children }: { children: string }) {
+  return <span className="digits" aria-label={children}>{[...children].map((c, i) => <i key={i} aria-hidden="true" className={c === ':' ? 'colon' : ''}>{c}</i>)}</span>
 }
 
 export const hue = (color: number) => ({ '--hue': `var(--c${color})` }) as CSSProperties
