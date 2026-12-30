@@ -1,0 +1,112 @@
+import { useRef, useState, type FormEvent } from 'react'
+import { newId } from '../lib/sessions'
+import { COLOR_COUNT, parseState, type Settings as SettingsType, type State, type Subject, type Theme } from '../lib/state'
+import { toKey } from '../lib/time'
+import { getState, notify, update } from '../store'
+import { hue, Modal, Segmented } from '../ui'
+
+const COLOR_NAMES = ['산호', '하늘', '겨자', '보라', '초록', '분홍', '올리브', '청록']
+
+export function Settings({ state }: { state: State }) {
+  const [restoring, setRestoring] = useState<State | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const { settings, subjects } = state
+  const set = (n: Partial<SettingsType>) => update((s) => ({ ...s, settings: { ...s.settings, ...n } }))
+  const setSubject = (id: string, n: Partial<Subject>, message?: string) =>
+    update((s) => ({ ...s, subjects: s.subjects.map((x) => (x.id === id ? { ...x, ...n } : x)) }), message)
+  const visible = subjects.filter((s) => !s.hidden)
+  const hidden = subjects.filter((s) => s.hidden)
+
+  const addSubject = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const input = e.currentTarget.elements.namedItem('name') as HTMLInputElement
+    const name = input.value.trim()
+    if (!name) return
+    input.value = ''
+    const used = visible.map((s) => s.color)
+    const free = Array.from({ length: COLOR_COUNT }, (_, i) => i).find((i) => !used.includes(i))
+    update((s) => ({ ...s, subjects: [...s.subjects, { id: newId(), name, color: free ?? subjects.length % COLOR_COUNT, hidden: false }] }))
+  }
+  const backup = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(getState())], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `solplan-${toKey(new Date())}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const pick = async (f: File | undefined) => {
+    if (!f) return
+    let parsed: State | null = null
+    try { parsed = parseState(JSON.parse(await f.text())) } catch { /* 아래에서 안내 */ }
+    if (parsed) setRestoring({ ...parsed, timer: null })
+    else notify('SOLPLAN 백업 파일이 아니에요. 지금 기록은 그대로예요.')
+  }
+
+  return (
+    <div className="settings">
+      <h1 className="page-title">설정</h1>
+      <section>
+        <h2>과목</h2>
+        <ul className="subject-list">
+          {visible.map((s) => (
+            <li key={s.id} style={hue(s.color)}>
+              <input defaultValue={s.name} maxLength={12} aria-label="과목 이름"
+                onBlur={(e) => { const name = e.target.value.trim(); if (!name) e.target.value = s.name; else if (name !== s.name) setSubject(s.id, { name }) }}
+                onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()} />
+              <div className="colors" role="group" aria-label={`${s.name} 색`}>
+                {COLOR_NAMES.map((n, i) => <button type="button" key={n} style={hue(i)} aria-label={n} title={n} aria-pressed={s.color === i} onClick={() => setSubject(s.id, { color: i })} />)}
+              </div>
+              <button type="button" className="text-button" disabled={visible.length === 1} onClick={() => setSubject(s.id, { hidden: true }, `${s.name} 과목을 숨겼어요. 기록은 남아 있어요.`)}>숨기기</button>
+            </li>
+          ))}
+        </ul>
+        <form className="add-subject" onSubmit={addSubject}>
+          <input name="name" maxLength={12} placeholder="새 과목 이름" aria-label="새 과목 이름" autoComplete="off" />
+          <button className="plain">과목 추가</button>
+        </form>
+        {hidden.length > 0 && (
+          <p className="hidden-subjects">숨긴 과목: {hidden.map((s) => <button type="button" className="text-button" key={s.id} onClick={() => setSubject(s.id, { hidden: false })}>{s.name} 다시 보기</button>)}</p>
+        )}
+      </section>
+      <section className="options">
+        <h2>타이머와 하루</h2>
+        <label>뽀모도로 집중 시간
+          <select value={settings.focusMin} onChange={(e) => set({ focusMin: Number(e.target.value) })}>{options([15, 20, 25, 30, 40, 45, 50, 60, 80, 100], settings.focusMin, '분')}</select>
+        </label>
+        <label>뽀모도로 쉬는 시간
+          <select value={settings.breakMin} onChange={(e) => set({ breakMin: Number(e.target.value) })}>{options([5, 10, 15, 20, 30], settings.breakMin, '분')}</select>
+        </label>
+        <label><span>하루 시작 시각<small>이 시각 전에 한 공부는 전날 기록이 돼요</small></span>
+          <select value={settings.dayStart} onChange={(e) => set({ dayStart: Number(e.target.value) })}>{options([0, 3, 4, 5, 6, 7, 8], settings.dayStart, '시')}</select>
+        </label>
+      </section>
+      <section>
+        <h2>화면</h2>
+        <Segmented<Theme> label="화면 모드" value={settings.theme} onChange={(theme) => set({ theme })} options={[['auto', '기기 설정대로'], ['light', '밝게'], ['dark', '어둡게']]} />
+      </section>
+      <section>
+        <h2>백업</h2>
+        <p>기록은 이 기기의 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업해 두세요. 다른 기기로 옮길 때도 백업 파일을 쓰면 돼요.</p>
+        <p>아이폰과 아이패드에서는 공유 메뉴의 ‘홈 화면에 추가’로 설치한 뒤 쓰세요. Safari 탭으로만 쓰면 오래 열지 않았을 때 기록이 지워질 수 있어요.</p>
+        <div className="form-row">
+          <button type="button" className="plain" onClick={backup}>백업 파일 저장</button>
+          <button type="button" className="plain" onClick={() => file.current!.click()}>백업 불러오기</button>
+          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+        </div>
+      </section>
+      {restoring && (
+        <Modal title="백업 불러오기" onClose={() => setRestoring(null)}>
+          <p>이 기기의 기록이 백업 내용으로 바뀌어요. 백업에는 할 일 {restoring.tasks.length}개, 공부 기록 {restoring.sessions.length}개가 들어 있어요.</p>
+          <div className="form-row">
+            <button type="button" className="plain" onClick={() => setRestoring(null)}>취소</button>
+            <button type="button" className="primary" onClick={() => { update(() => restoring, '백업을 불러왔어요'); setRestoring(null) }}>불러오기</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+const options = (values: number[], current: number, unit: string) =>
+  [...new Set([...values, current])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v}{unit}</option>)
