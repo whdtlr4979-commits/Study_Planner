@@ -64,7 +64,7 @@ h1 { font-size: 34px; line-height: 1.1; }
   background-image: linear-gradient(var(--mat-line) 2px, transparent 2px), linear-gradient(90deg, var(--mat-line) 2px, transparent 2px), linear-gradient(var(--mat-line) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
 }
-.book { position: relative; max-width: 1280px; margin: 0 auto; perspective: 2400px; }
+.book { position: relative; max-width: 1280px; margin: 0 auto; }
 .sheet {
   position: relative; min-height: calc(100vh - 70px); padding: 32px var(--pad) 56px; border-radius: 3px 5px 5px 3px;
   background:
@@ -88,7 +88,7 @@ h1 { font-size: 34px; line-height: 1.1; }
   .leaf { animation: turn 0.5s cubic-bezier(0.45, 0.05, 0.4, 1); }
   .leaf.back { animation-direction: reverse; }
 }
-@keyframes turn { from { transform: rotateY(0); opacity: 0.6; } 15% { opacity: 1; } 80% { opacity: 1; } to { transform: rotateY(-180deg); opacity: 0; } }
+@keyframes turn { from { transform: perspective(2400px) rotateY(0); opacity: 0.6; } 15% { opacity: 1; } 80% { opacity: 1; } to { transform: perspective(2400px) rotateY(-180deg); opacity: 0; } }
 
 /* 옆으로 튀어나온 색인 스티커 */
 .tabs { position: absolute; left: calc(100% - 2px); top: 44px; display: grid; gap: 10px; }
@@ -320,7 +320,7 @@ dialog::before { content: ''; position: absolute; z-index: 1; top: 12px; left: c
   .sheet { padding-top: 48px; background-image: none, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .rings { inset: -14px 16px auto; width: auto; height: 40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='40'%3E%3Crect x='11' y='26' width='10' height='9' rx='2' fill='%23403f38' fill-opacity='.75'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M16 30C8 24 8 4 16 4s7 10 5 20' stroke='%236d7370' stroke-width='4.5'/%3E%3Cpath d='M15.5 29C8 23 8 4.5 16 4.5' stroke='%23d9dedb' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") repeat-x; background-position: center top; background-repeat: space no-repeat; }
   .leaf { left: 0; width: 100%; transform-origin: top; animation-name: flip; background: var(--paper); }
-  @keyframes flip { from { transform: rotateX(0); opacity: 0.7; } 20% { opacity: 1; } to { transform: rotateX(100deg); opacity: 0; } }
+  @keyframes flip { from { transform: perspective(2400px) rotateX(0); opacity: 0.7; } 20% { opacity: 1; } to { transform: perspective(2400px) rotateX(100deg); opacity: 0; } }
   .tabs a { width: 46px; font-size: 13px; } .tabs a[aria-current] { width: 52px; }
   .date-box { flex-direction: column; align-items: stretch; gap: 0; padding: 4px 0; }
   .date-box .weekdays { justify-content: space-between; }
