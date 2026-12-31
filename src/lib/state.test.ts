@@ -33,6 +33,22 @@ test('일부가 깨진 데이터는 깨진 항목만 버린다', () => {
   expect(p.settings).toEqual(initialState().settings)
   expect(p.timer).toBeNull()
 })
+test('습관·기분 칸이 없던 예전 기록도 그대로 열린다', () => {
+  const old = JSON.parse(JSON.stringify(withTasks(task({}))))
+  old.notes = { '2026-12-30': { goal: '단어', review: '좋았다' } }
+  delete old.habits
+  delete old.habitLog
+  delete old.goals
+  delete old.settings.tone
+  const p = parseState(old)!
+  expect(p.tasks).toHaveLength(1)
+  expect(p.notes['2026-12-30']).toEqual({ goal: '단어', review: '좋았다', mood: 0, water: 0 })
+  expect(p.habits).toEqual(initialState().habits)
+  expect(p.settings.tone).toBe(0)
+})
+test('습관을 모두 지운 상태는 그대로 유지된다', () => {
+  expect(parseState({ ...initialState(), habits: [] })!.habits).toEqual([])
+})
 test('달성률: 덜 함은 절반', () => {
   expect(achievement([])).toBeNull()
   expect(achievement([task({ status: 'done' }), task({ status: 'partial' }), task({}), task({ status: 'missed' })])).toBe(38)

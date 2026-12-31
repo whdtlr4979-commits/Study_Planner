@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
+import { sum, timeBySubject } from './lib/sessions'
 import { liveSessions } from './lib/state'
-import { isDateKey, plannerDate } from './lib/time'
+import { dayRange, isDateKey, plannerDate } from './lib/time'
 import { advanceTimer, stopTimer } from './lib/timer'
-import { Calendar } from './screens/Calendar'
+import { Day } from './screens/Day'
+import { Month } from './screens/Month'
+import { Review } from './screens/Review'
 import { Settings } from './screens/Settings'
-import { Stats } from './screens/Stats'
 import { timerClock, TimerPage } from './screens/TimerPage'
-import { Today } from './screens/Today'
+import { Week } from './screens/Week'
 import { notify, update, useStore } from './store'
 import { Digits, hue, Icon, Logo } from './ui'
 
-const TABS: [string, string][] = [['today', '오늘'], ['timer', '타이머'], ['calendar', '캘린더'], ['stats', '기록'], ['settings', '설정']]
+const SCREENS = ['day', 'week', 'month', 'timer', 'review', 'settings'] as const
+type Screen = (typeof SCREENS)[number]
+const LABELS: Record<Screen, string> = { day: '오늘', week: '주간', month: '월간', timer: '타이머', review: '평가', settings: '설정' }
 
 function useHash() {
   const read = () => location.hash.replace(/^#\/?/, '')
@@ -50,10 +54,11 @@ export function App() {
   const { timer, settings } = state
   const [now, setNow] = useState(Date.now)
   const [tab, param] = useHash().split('/')
-  const screen = TABS.some(([t]) => t === tab) ? tab : 'today'
+  const screen = SCREENS.find((s) => s === tab) ?? 'day'
   const today = plannerDate(now, settings.dayStart)
   const date = isDateKey(param) ? param : today
   const sessions = liveSessions(state, now)
+  const studied = (d: string) => sum(timeBySubject(sessions, ...dayRange(d, settings.dayStart)))
   const current = state.subjects.find((s) => s.id === timer?.subjectId)
   const clock = timer ? timerClock(state, now) : ''
 
@@ -86,33 +91,37 @@ export function App() {
   useEffect(() => {
     if (settings.theme === 'auto') delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme = settings.theme
-  }, [settings.theme])
+    document.documentElement.dataset.tone = String(settings.tone)
+  }, [settings.theme, settings.tone])
   useEffect(() => { document.title = clock ? `${clock} ${timer?.phase === 'break' ? '휴식' : current?.name}` : 'SOLPLAN' }, [clock, timer, current])
   useEffect(() => { window.scrollTo(0, 0) }, [screen])
 
-  // 날짜나 메뉴를 옮기면 종이를 한 장 넘긴다
-  const page = `${TABS.findIndex(([t]) => t === screen)}/${screen === 'today' ? date : ''}`
-  const [turn, setTurn] = useState({ page, back: false, count: 0 })
-  if (turn.page !== page) setTurn({ page, back: page < turn.page, count: turn.count + 1 })
+  // 보던 날짜를 유지한 채 주간·월간·평가로 옮겨 간다. '오늘'은 언제나 오늘로 간다
+  const link = (s: Screen) => `#/${s}${(s === 'week' || s === 'month' || s === 'review') && date !== today ? `/${date}` : ''}`
+  const year = date.slice(0, 4)
+  const dated = screen !== 'timer' && screen !== 'settings'
 
   return (
-    <div className="desk">
-      <div className="book">
-        <nav className="tabs" aria-label="메뉴">
-          {TABS.map(([id, label]) => <a key={id} href={`#/${id}`} aria-current={screen === id ? 'page' : undefined}>{label}</a>)}
-        </nav>
-        <main className="sheet">
-        <i className="rings" aria-hidden="true" />
-        {turn.count > 0 && <i key={turn.count} className={`leaf${turn.back ? ' back' : ''}`} aria-hidden="true" />}
+    <div className="planner">
+      <nav className="links" aria-label="메뉴">
+        <a className="brand" href="#/day"><Logo />SOLPLAN</a>
+        {SCREENS.map((s) => <a key={s} href={link(s)} aria-current={screen === s ? 'page' : undefined}>{LABELS[s]}</a>)}
+      </nav>
+      <nav className="months" aria-label={`${year}년 월 바로가기`}>
+        {Array.from({ length: 12 }, (_, i) => {
+          const month = `${year}-${String(i + 1).padStart(2, '0')}`
+          return <a key={month} href={`#/${screen === 'review' ? 'review' : 'month'}/${month}-01`} aria-current={dated && date.startsWith(month) ? 'true' : undefined}>{i + 1}<span>월</span></a>
+        })}
+      </nav>
+      <main className={`page page-${screen}`}>
         {saveFailed && <p className="save-failed" role="alert">기록을 저장하지 못했어요. 저장 공간을 비우거나 시크릿 모드를 끄고, 설정에서 백업 파일을 먼저 저장하세요.</p>}
-        {screen === 'today' && <Today state={state} sessions={sessions} date={date} today={today} now={now} go={go} />}
+        {screen === 'day' && <Day state={state} sessions={sessions} date={date} today={today} now={now} studied={studied} go={go} />}
+        {screen === 'week' && <Week state={state} date={date} today={today} studied={studied} go={go} />}
+        {screen === 'month' && <Month state={state} date={date} today={today} studied={studied} go={go} />}
         {screen === 'timer' && <TimerPage state={state} sessions={sessions} today={today} now={now} />}
-        {screen === 'calendar' && <Calendar state={state} sessions={sessions} today={today} go={go} />}
-        {screen === 'stats' && <Stats state={state} sessions={sessions} today={today} />}
+        {screen === 'review' && <Review state={state} sessions={sessions} date={date} today={today} studied={studied} go={go} />}
         {screen === 'settings' && <Settings state={state} />}
-        <p className="imprint" aria-hidden="true"><Logo />SOLPLAN</p>
-        </main>
-      </div>
+      </main>
       <div className="floating">
         {toast && (
           <div className="toast" role="status">

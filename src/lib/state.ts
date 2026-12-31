@@ -18,8 +18,13 @@ export interface Task {
   carried: boolean
 }
 export interface PlanEvent { id: string; date: string; title: string; dday: boolean }
-export interface Note { goal: string; review: string }
-export interface Settings { dayStart: number; focusMin: number; breakMin: number; theme: Theme }
+/** mood: 1(힘듦)~5(최고), 0은 안 고름 */
+export interface Note { goal: string; review: string; mood: number; water: number }
+export const EMPTY_NOTE: Note = { goal: '', review: '', mood: 0, water: 0 }
+export const WATER_CUPS = 8
+export const TONE_COUNT = 5
+export interface Habit { id: string; name: string }
+export interface Settings { dayStart: number; focusMin: number; breakMin: number; theme: Theme; tone: number }
 export interface State {
   app: 'solplan'
   version: 1
@@ -28,6 +33,11 @@ export interface State {
   sessions: Session[]
   events: PlanEvent[]
   notes: Record<string, Note>
+  habits: Habit[]
+  /** 날짜별로 해낸 습관 id */
+  habitLog: Record<string, string[]>
+  /** 주간·월간 목표와 월말 평가. 키는 goalKey()로 만든다 */
+  goals: Record<string, string>
   settings: Settings
   timer: Timer | null
 }
@@ -41,7 +51,10 @@ export function initialState(): State {
     sessions: [],
     events: [],
     notes: {},
-    settings: { dayStart: 6, focusMin: 25, breakMin: 5, theme: 'light' },
+    habits: ['영단어 외우기', '스트레칭', '12시 전에 자기'].map((name, i) => ({ id: `h${i + 1}`, name })),
+    habitLog: {},
+    goals: {},
+    settings: { dayStart: 6, focusMin: 25, breakMin: 5, theme: 'light', tone: 0 },
     timer: null,
   }
 }
@@ -83,9 +96,14 @@ export function parseState(raw: unknown): State | null {
   const notes: Record<string, Note> = {}
   if (isObj(raw.notes)) {
     for (const [k, v] of Object.entries(raw.notes)) {
-      if (isDateKey(k) && isObj(v)) notes[k] = { goal: isStr(v.goal) ? v.goal : '', review: isStr(v.review) ? v.review : '' }
+      if (isDateKey(k) && isObj(v)) notes[k] = { goal: isStr(v.goal) ? v.goal : '', review: isStr(v.review) ? v.review : '', mood: inRange(v.mood, 0, 5, 0), water: inRange(v.water, 0, WATER_CUPS, 0) }
     }
   }
+  const habitLog: Record<string, string[]> = {}
+  if (isObj(raw.habitLog)) {
+    for (const [k, v] of Object.entries(raw.habitLog)) if (isDateKey(k) && Array.isArray(v)) habitLog[k] = v.filter(isStr)
+  }
+  const goals = isObj(raw.goals) ? Object.fromEntries(Object.entries(raw.goals).filter((e): e is [string, string] => isStr(e[1]))) : {}
   const t = raw.timer
   const timerOk =
     isObj(t) && known.has(t.subjectId as string) && isNum(t.startedAt) && (t.mode === 'stopwatch' || t.mode === 'pomodoro') &&
@@ -106,15 +124,24 @@ export function parseState(raw: unknown): State | null {
       .filter((x) => isStr(x.id) && isDateKey(x.date) && isStr(x.title))
       .map((x) => ({ id: x.id, date: x.date, title: x.title, dday: x.dday === true }) as PlanEvent),
     notes,
+    habits: Array.isArray(raw.habits)
+      ? list(raw.habits).filter((h) => isStr(h.id) && isStr(h.name)).map((h) => ({ id: h.id, name: h.name }) as Habit)
+      : base.habits,
+    habitLog,
+    goals,
     settings: {
       dayStart: inRange(settings.dayStart, 0, 12, base.settings.dayStart),
       focusMin: inRange(settings.focusMin, 1, 180, base.settings.focusMin),
       breakMin: inRange(settings.breakMin, 1, 60, base.settings.breakMin),
       theme: settings.theme === 'auto' || settings.theme === 'dark' ? settings.theme : 'light',
+      tone: inRange(settings.tone, 0, TONE_COUNT - 1, 0),
     },
     timer: timerOk ? (t as unknown as Timer) : null,
   }
 }
+
+type GoalKind = 'week' | 'month' | 'good' | 'bad' | 'next'
+export const goalKey = (kind: GoalKind, date: string) => `${kind}:${kind === 'week' ? date : date.slice(0, 7)}`
 
 /** 지금 재고 있는 시간까지 포함한 기록 */
 export function liveSessions(state: State, now: number): Session[] {

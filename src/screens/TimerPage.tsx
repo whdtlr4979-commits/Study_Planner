@@ -5,6 +5,7 @@ import { dayRange, formatClock, formatDuration, HOUR, MIN } from '../lib/time'
 import { startTimer, stopTimer, type TimerMode } from '../lib/timer'
 import { update } from '../store'
 import { Digits, hue, Icon, Segmented } from '../ui'
+import { Box } from './widgets'
 
 /** 화면에 보여줄 시간: 스톱워치는 지난 시간, 뽀모도로는 남은 시간 */
 export function timerClock(state: State, now: number): string {
@@ -48,7 +49,7 @@ export function TimerPage({ state, sessions, today, now }: { state: State; sessi
   const stop = () => update((s) => stopTimer(s, Date.now()), '타이머를 멈췄어요')
 
   return (
-    <div className="timer-page spread">
+    <div className="timer-page">
       <h1 className="sr-only">타이머</h1>
       <section className="clock" style={current && hue(current.color)}>
         <Segmented<TimerMode> label="타이머 방식" value={mode} options={[['stopwatch', '스톱워치'], ['pomodoro', '뽀모도로']]}
@@ -61,8 +62,7 @@ export function TimerPage({ state, sessions, today, now }: { state: State; sessi
         </p>
         {timer && <button type="button" className="primary stop" onClick={stop}>{timer.phase === 'break' ? '휴식 끝내기' : '멈추기'}</button>}
       </section>
-      <section>
-        <div className="section-head"><h2>TODAY</h2><p className="hand">{formatDuration(sum(times))}</p></div>
+      <Box title="TODAY" label="오늘 공부" aside={<p className="hand">{formatDuration(sum(times))}</p>}>
         <ul className="timer-subjects">
           {state.subjects.filter((s) => !s.hidden).map((s) => {
             const running = timer?.subjectId === s.id && timer.phase === 'focus'
@@ -70,7 +70,7 @@ export function TimerPage({ state, sessions, today, now }: { state: State; sessi
               <li key={s.id} style={hue(s.color)}>
                 <button type="button" aria-pressed={running}
                   onClick={() => (running ? stop() : update((x) => startTimer(x, s.id, mode, Date.now())))}>
-                  <span className="marker-text">{s.name}</span>
+                  <span className="tag">{s.name}</span>
                   <span className="time"><Digits>{formatClock(times[s.id] ?? 0)}</Digits></span>
                   <span className={`round${running ? ' on' : ''}`}><Icon name={running ? 'stop' : 'play'} /></span>
                 </button>
@@ -78,7 +78,7 @@ export function TimerPage({ state, sessions, today, now }: { state: State; sessi
             )
           })}
         </ul>
-      </section>
+      </Box>
     </div>
   )
 }

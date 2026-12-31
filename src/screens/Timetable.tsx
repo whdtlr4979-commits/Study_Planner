@@ -4,6 +4,7 @@ import type { State } from '../lib/state'
 import { dayRange, formatDuration, formatTime, HOUR, MIN } from '../lib/time'
 import { update } from '../store'
 import { hue, Modal, SubjectSelect } from '../ui'
+import { Box } from './widgets'
 
 const CELL = 10 * MIN
 const ERASER = 'eraser'
@@ -65,11 +66,7 @@ export function Timetable({ state, sessions, date, now }: { state: State; sessio
   if (drag && pen === ERASER) shown = paint(sessions, ...range(drag), null)
 
   return (
-    <section className="timetable" aria-label="타임테이블">
-      <div className="section-head">
-        <h2 aria-label="타임테이블">TIME TABLE</h2>
-        <button type="button" className="text-button" onClick={() => setTyping(true)}>시간 입력</button>
-      </div>
+    <Box title="TIME TABLE" label="타임테이블" className="timetable" aside={<button type="button" className="text-button" onClick={() => setTyping(true)}>시간 입력</button>}>
       <div className="pens" role="group" aria-label="펜 고르기">
         {state.subjects.filter((s) => !s.hidden).map((s) => (
           <button type="button" key={s.id} className="pen" style={hue(s.color)} aria-pressed={pen === s.id}
@@ -78,7 +75,7 @@ export function Timetable({ state, sessions, date, now }: { state: State; sessio
         <button type="button" className="pen eraser" aria-pressed={pen === ERASER}
           onClick={() => setPen(pen === ERASER ? null : ERASER)}>지우개</button>
       </div>
-      <p className="hint">{pen ? '칸을 누르거나 드래그하세요. 펜을 다시 누르면 내려놓아요.' : '펜을 집어 칸을 칠해 보세요.'}</p>
+      <p className="hint">{pen ? '칸을 누르거나 드래그하세요. 형광펜을 다시 누르면 꺼져요.' : '형광펜을 고르고 칸을 칠해 보세요.'}</p>
       <div className="hours">
         <div className="hour-labels" aria-hidden="true">
           {Array.from({ length: rows }, (_, i) => <span key={i}>{new Date(dayStart + i * HOUR).getHours()}</span>)}
@@ -98,7 +95,7 @@ export function Timetable({ state, sessions, date, now }: { state: State; sessio
         </div>
       </div>
       {typing && <TimeEntry state={state} dayStart={dayStart} dayEnd={dayEnd} now={now} onClose={() => setTyping(false)} />}
-    </section>
+    </Box>
   )
 }
 

@@ -63,9 +63,7 @@ export function monthGrid(key: string): string[] {
   return days
 }
 
-export function lastDays(today: string, n: number): string[] {
-  return Array.from({ length: n }, (_, i) => addDays(today, i - n + 1))
-}
+export const monthDays = (key: string) => monthGrid(key).filter((d) => d.slice(0, 7) === key.slice(0, 7))
 
 export function formatDate(key: string): string {
   const d = toDate(key)

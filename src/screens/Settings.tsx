@@ -5,6 +5,7 @@ import { toKey } from '../lib/time'
 import { getState, notify, update } from '../store'
 import { hue, Modal, Segmented } from '../ui'
 
+const TONE_NAMES = ['세이지', '베이지', '그레이', '핑크', '블루']
 const COLOR_NAMES = ['산호', '하늘', '겨자', '보라', '초록', '분홍', '올리브', '청록']
 
 export function Settings({ state }: { state: State }) {
@@ -45,8 +46,8 @@ export function Settings({ state }: { state: State }) {
 
   return (
     <div className="settings">
-      <header className="spread page-head"><h1>설정</h1></header>
-      <div className="spread">
+      <header className="page-head"><h1>설정</h1></header>
+      <div className="settings-columns">
       <section>
         <h2>과목</h2>
         <ul className="subject-list">
@@ -84,7 +85,10 @@ export function Settings({ state }: { state: State }) {
         </label>
       </section>
       <section>
-        <h2>종이</h2>
+        <h2>속지 색</h2>
+        <div className="tones" role="group" aria-label="속지 색">
+          {TONE_NAMES.map((n, i) => <button type="button" key={n} data-tone={i} aria-pressed={settings.tone === i} onClick={() => set({ tone: i })}><i />{n}</button>)}
+        </div>
         <Segmented<Theme> label="종이 색" value={settings.theme} onChange={(theme) => set({ theme })} options={[['light', '흰 종이'], ['dark', '검은 종이'], ['auto', '기기 설정대로']]} />
       </section>
       <section>
