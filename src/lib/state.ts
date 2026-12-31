@@ -23,8 +23,11 @@ export interface Note { goal: string; review: string; mood: number; water: numbe
 export const EMPTY_NOTE: Note = { goal: '', review: '', mood: 0, water: 0 }
 export const WATER_CUPS = 8
 export const TONE_COUNT = 5
+/** 직접 쓴 글자의 글씨체. 이름은 styles.css의 data-font와 같다 */
+export const FONTS = ['melody', 'pen', 'gaegu', 'gamja', 'poor', 'jua', 'dodum', 'gothic'] as const
+export type Font = (typeof FONTS)[number]
 export interface Habit { id: string; name: string }
-export interface Settings { dayStart: number; focusMin: number; breakMin: number; theme: Theme; tone: number }
+export interface Settings { dayStart: number; focusMin: number; breakMin: number; theme: Theme; tone: number; font: Font }
 export interface State {
   app: 'solplan'
   version: 1
@@ -54,7 +57,7 @@ export function initialState(): State {
     habits: ['영단어 외우기', '스트레칭', '12시 전에 자기'].map((name, i) => ({ id: `h${i + 1}`, name })),
     habitLog: {},
     goals: {},
-    settings: { dayStart: 6, focusMin: 25, breakMin: 5, theme: 'light', tone: 0 },
+    settings: { dayStart: 6, focusMin: 25, breakMin: 5, theme: 'light', tone: 0, font: 'melody' },
     timer: null,
   }
 }
@@ -135,6 +138,7 @@ export function parseState(raw: unknown): State | null {
       breakMin: inRange(settings.breakMin, 1, 60, base.settings.breakMin),
       theme: settings.theme === 'auto' || settings.theme === 'dark' ? settings.theme : 'light',
       tone: inRange(settings.tone, 0, TONE_COUNT - 1, 0),
+      font: FONTS.find((f) => f === settings.font) ?? 'melody',
     },
     timer: timerOk ? (t as unknown as Timer) : null,
   }

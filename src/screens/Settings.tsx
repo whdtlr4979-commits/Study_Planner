@@ -1,11 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { newId } from '../lib/sessions'
-import { COLOR_COUNT, parseState, type Settings as SettingsType, type State, type Subject, type Theme } from '../lib/state'
+import { COLOR_COUNT, FONTS, parseState, type Font, type Settings as SettingsType, type State, type Subject, type Theme } from '../lib/state'
 import { toKey } from '../lib/time'
 import { getState, notify, update } from '../store'
 import { hue, Modal, Segmented } from '../ui'
 
 const TONE_NAMES = ['세이지', '베이지', '그레이', '핑크', '블루']
+const FONT_NAMES: Record<Font, string> = { melody: '하이멜로디', pen: '나눔손글씨 펜', gaegu: '개구', gamja: '감자꽃', poor: '푸어스토리', jua: '배민 주아', dodum: '고운돋움', gothic: '나눔고딕' }
 const COLOR_NAMES = ['산호', '하늘', '겨자', '보라', '초록', '분홍', '올리브', '청록']
 
 export function Settings({ state }: { state: State }) {
@@ -90,6 +91,16 @@ export function Settings({ state }: { state: State }) {
           {TONE_NAMES.map((n, i) => <button type="button" key={n} data-tone={i} aria-pressed={settings.tone === i} onClick={() => set({ tone: i })}><i />{n}</button>)}
         </div>
         <Segmented<Theme> label="종이 색" value={settings.theme} onChange={(theme) => set({ theme })} options={[['light', '흰 종이'], ['dark', '검은 종이'], ['auto', '기기 설정대로']]} />
+      </section>
+      <section>
+        <h2>글씨체</h2>
+        <div className="fonts" role="group" aria-label="글씨체">
+          {FONTS.map((f) => (
+            <button type="button" key={f} data-font={f} aria-label={FONT_NAMES[f]} aria-pressed={settings.font === f} onClick={() => set({ font: f })}>
+              <span>수학 30쪽 끝!</span><small>{FONT_NAMES[f]}</small>
+            </button>
+          ))}
+        </div>
       </section>
       <section>
         <h2>백업</h2>

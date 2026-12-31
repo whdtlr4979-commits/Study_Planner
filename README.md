@@ -7,7 +7,7 @@
 - **월간**: 날짜별 공부 시간과 일정, 이달의 목표
 - **타이머**: 스톱워치와 뽀모도로. 잰 시간은 타임테이블에 자동으로 칠해집니다
 - **평가**: 날짜별·과목별 공부 시간, 달성률, 습관, 잘한 점과 아쉬운 점
-- **설정**: 과목과 색, 속지 색, 하루 시작 시각, 백업
+- **설정**: 과목과 색, 속지 색, 글씨체 8가지, 하루 시작 시각, 백업
 
 로그인이 없고 기록은 사용하는 브라우저에만 저장됩니다. 다른 기기로 옮길 때는 설정의 백업 파일을 사용하세요.
 
@@ -29,4 +29,4 @@ npm run build
 - `src/store.ts`: 저장. 나중에 동기화를 붙일 때 바꿀 곳
 - `src/screens`: 화면
 
-화면은 굿노트용 플래너 속지를 본떴습니다. 인쇄된 양식은 [Pretendard](https://github.com/orioncactus/pretendard), 직접 쓴 내용은 손글씨 글꼴 [Hi Melody](https://fonts.google.com/specimen/Hi+Melody)를 씁니다(둘 다 SIL Open Font License).
+화면은 굿노트용 플래너 속지를 본떴습니다. 인쇄된 양식은 [Pretendard](https://github.com/orioncactus/pretendard), 직접 쓴 내용은 [Hi Melody](https://fonts.google.com/specimen/Hi+Melody)를 비롯해 설정에서 고른 글씨체로 보입니다(모두 SIL Open Font License).

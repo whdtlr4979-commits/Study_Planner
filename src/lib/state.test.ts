@@ -40,11 +40,18 @@ test('습관·기분 칸이 없던 예전 기록도 그대로 열린다', () => 
   delete old.habitLog
   delete old.goals
   delete old.settings.tone
+  delete old.settings.font
   const p = parseState(old)!
   expect(p.tasks).toHaveLength(1)
   expect(p.notes['2026-12-30']).toEqual({ goal: '단어', review: '좋았다', mood: 0, water: 0 })
   expect(p.habits).toEqual(initialState().habits)
   expect(p.settings.tone).toBe(0)
+  expect(p.settings.font).toBe('melody')
+})
+test('고른 글씨체는 유지하고 모르는 글씨체는 기본으로 연다', () => {
+  const s = initialState()
+  expect(parseState({ ...s, settings: { ...s.settings, font: 'jua' } })!.settings.font).toBe('jua')
+  expect(parseState({ ...s, settings: { ...s.settings, font: '없는 글꼴' } })!.settings.font).toBe('melody')
 })
 test('습관을 모두 지운 상태는 그대로 유지된다', () => {
   expect(parseState({ ...initialState(), habits: [] })!.habits).toEqual([])

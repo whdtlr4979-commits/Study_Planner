@@ -10,6 +10,14 @@
   --hand: 'Hi Melody', 'Pretendard Variable', cursive;
   --row: 32px; --gap: 14px;
 }
+[data-font='melody'] { --hand: 'Hi Melody', 'Pretendard Variable', cursive; }
+[data-font='pen'] { --hand: 'Nanum Pen Script', 'Pretendard Variable', cursive; }
+[data-font='gaegu'] { --hand: 'Gaegu', 'Pretendard Variable', cursive; }
+[data-font='gamja'] { --hand: 'Gamja Flower', 'Pretendard Variable', cursive; }
+[data-font='poor'] { --hand: 'Poor Story', 'Pretendard Variable', cursive; }
+[data-font='jua'] { --hand: 'Jua', 'Pretendard Variable', sans-serif; --felt: 0.02em; }
+[data-font='dodum'] { --hand: 'Gowun Dodum', 'Pretendard Variable', sans-serif; }
+[data-font='gothic'] { --hand: 'Nanum Gothic', 'Pretendard Variable', sans-serif; }
 [data-tone='1'] { --tone: #b99b78; }
 [data-tone='2'] { --tone: #8f959b; }
 [data-tone='3'] { --tone: #d38e9a; }
@@ -99,7 +107,9 @@ h1 { font-size: 27px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.
 .day h1 span { font-size: 15px; font-weight: 600; margin-left: 9px; letter-spacing: 0; }
 .day-sums { display: flex; gap: 22px; }
 .day-sums dt, .figures dt { font-size: 12px; font-weight: 650; white-space: nowrap; }
-.day-sums dd { font-size: 25px; line-height: 28px; white-space: nowrap; }
+.day-sums dd { font-size: 38px; line-height: 40px; white-space: nowrap; }
+/* 두꺼운 사인펜: 획 둘레에 같은 잉크를 덧입힌다 */
+.day-sums dd, .figures dd { -webkit-text-stroke: var(--felt, 0.055em) currentColor; stroke-linejoin: round; letter-spacing: 0.02em; }
 .page-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; min-height: 54px; }
 
 /* 하루 */
@@ -235,7 +245,7 @@ h1 { font-size: 27px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.
 /* 평가 */
 .review-page { display: grid; gap: var(--gap); grid-template: 'head head' auto 'fig fig' auto 'chart subject' minmax(300px, 1fr) 'habit reflect' minmax(200px, auto) / minmax(0, 1.55fr) minmax(0, 1fr); }
 .figures { grid-area: fig; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--soft); border-radius: 12px; padding: 12px 18px; }
-.figures dd { font-size: 28px; line-height: 34px; }
+.figures dd { font-size: 38px; line-height: 44px; }
 .chart-box { grid-area: chart; } .subject-box { grid-area: subject; }
 .review-page .habit-box { grid-area: habit; }
 .review-page { grid-template-areas: 'head head' 'fig fig' 'chart subject' 'reflect habit'; }
@@ -278,6 +288,11 @@ th { font-size: 12px; } td { font: 19px/30px var(--hand); color: var(--pen); }
 .tones button { display: grid; gap: 5px; justify-items: center; width: 64px; padding: 8px 0; border-radius: 10px; font-weight: 600; font-size: 13px; }
 .tones i { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(var(--pill) 30%, var(--hair) 30%); }
 .tones button[aria-pressed='true'] { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--pill); }
+.fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.fonts button { display: grid; gap: 2px; padding: 10px 12px; text-align: left; border: 1px solid var(--line); border-radius: 10px; }
+.fonts span { font: 23px/30px var(--hand); color: var(--pen); white-space: nowrap; }
+.fonts small { font-size: 12.5px; font-weight: 600; }
+.fonts button[aria-pressed='true'] { background: var(--soft); border-color: var(--pill); box-shadow: inset 0 0 0 1px var(--pill); }
 select { height: 38px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
 
 /* 대화상자와 알림 */
@@ -343,7 +358,7 @@ dialog::backdrop { background: rgb(20 25 22 / 0.4); }
   .day, .week-page, .month-page, .review-page, .timer-page, .settings-columns { display: flex; flex-direction: column; }
   .day h1 { font-size: 34px; } h1 { font-size: 23px; }
   .day-head { gap: 6px; }
-  .day-sums { gap: 14px; } .day-sums dd { font-size: 21px; line-height: 24px; }
+  .day-sums { gap: 14px; } .day-sums dd { font-size: 32px; line-height: 35px; } .figures dd { font-size: 31px; line-height: 36px; }
   .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); flex: 1 0 100%; }
   .weekdays button { display: grid; justify-items: center; font-weight: 600; font-size: 15px; padding: 4px 0 6px; border-radius: 10px; }
   .weekdays button span { font-size: 11px; color: var(--faint); }

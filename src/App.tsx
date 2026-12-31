@@ -93,6 +93,12 @@ export function App() {
     else document.documentElement.dataset.theme = settings.theme
     document.documentElement.dataset.tone = String(settings.tone)
   }, [settings.theme, settings.tone])
+  // 글꼴은 쓰인 글자만 나눠 받으므로, 고른 글씨체는 전부 받아 두어야 인터넷 없이도 새 글자를 쓸 수 있다
+  useEffect(() => {
+    document.documentElement.dataset.font = settings.font
+    const family = getComputedStyle(document.documentElement).getPropertyValue('--hand').split(',')[0].replace(/['"]/g, '').trim()
+    document.fonts.forEach((f) => { if (f.family.replace(/['"]/g, '') === family) f.load().catch(() => {}) })
+  }, [settings.font])
   useEffect(() => { document.title = clock ? `${clock} ${timer?.phase === 'break' ? '휴식' : current?.name}` : 'SOLPLAN' }, [clock, timer, current])
   useEffect(() => { window.scrollTo(0, 0) }, [screen])
 
