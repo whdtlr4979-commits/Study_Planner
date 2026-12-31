@@ -1,5 +1,5 @@
-import { newId, paint, type Session } from './sessions'
-import { isDateKey } from './time'
+import { newId, paint, timeBySubject, type Session } from './sessions'
+import { dayRange, HOUR, isDateKey } from './time'
 import type { Timer } from './timer'
 
 export type TaskStatus = 'todo' | 'done' | 'partial' | 'missed'
@@ -41,6 +41,8 @@ export interface State {
   habitLog: Record<string, string[]>
   /** 주간·월간 목표와 월말 평가. 키는 goalKey()로 만든다 */
   goals: Record<string, string>
+  /** 날짜별·과목별로 직접 쓴 공부 시간(ms). 타임테이블 기록에 더한다 */
+  extra: Record<string, Record<string, number>>
   settings: Settings
   timer: Timer | null
 }
@@ -57,6 +59,7 @@ export function initialState(): State {
     habits: ['영단어 외우기', '스트레칭', '12시 전에 자기'].map((name, i) => ({ id: `h${i + 1}`, name })),
     habitLog: {},
     goals: {},
+    extra: {},
     settings: { dayStart: 6, focusMin: 25, breakMin: 5, theme: 'light', tone: 0, font: 'melody' },
     timer: null,
   }
@@ -107,6 +110,12 @@ export function parseState(raw: unknown): State | null {
     for (const [k, v] of Object.entries(raw.habitLog)) if (isDateKey(k) && Array.isArray(v)) habitLog[k] = v.filter(isStr)
   }
   const goals = isObj(raw.goals) ? Object.fromEntries(Object.entries(raw.goals).filter((e): e is [string, string] => isStr(e[1]))) : {}
+  const extra: State['extra'] = {}
+  if (isObj(raw.extra)) {
+    for (const [k, v] of Object.entries(raw.extra)) {
+      if (isDateKey(k) && isObj(v)) extra[k] = Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => known.has(e[0]) && isNum(e[1]) && e[1] > 0 && e[1] <= 24 * HOUR))
+    }
+  }
   const t = raw.timer
   const timerOk =
     isObj(t) && known.has(t.subjectId as string) && isNum(t.startedAt) && (t.mode === 'stopwatch' || t.mode === 'pomodoro') &&
@@ -132,6 +141,7 @@ export function parseState(raw: unknown): State | null {
       : base.habits,
     habitLog,
     goals,
+    extra,
     settings: {
       dayStart: inRange(settings.dayStart, 0, 12, base.settings.dayStart),
       focusMin: inRange(settings.focusMin, 1, 180, base.settings.focusMin),
@@ -153,4 +163,12 @@ export function liveSessions(state: State, now: number): Session[] {
   if (!t || t.phase !== 'focus') return state.sessions
   const end = t.mode === 'pomodoro' ? Math.min(now, t.startedAt + t.focusMs) : now
   return paint(state.sessions, t.startedAt, end, t.subjectId)
+}
+
+/** 그 날짜들의 과목별 공부 시간: 타임테이블 기록 + 직접 쓴 시간 */
+export function studyTimes(state: State, sessions: Session[], dates: string[]): Record<string, number> {
+  const { dayStart } = state.settings
+  const out = timeBySubject(sessions, dayRange(dates[0], dayStart)[0], dayRange(dates.at(-1)!, dayStart)[1])
+  for (const d of dates) for (const [id, ms] of Object.entries(state.extra[d] ?? {})) out[id] = (out[id] ?? 0) + ms
+  return out
 }

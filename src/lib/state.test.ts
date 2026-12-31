@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
-import { carryOver, initialState, parseState, type State, type Task } from './state'
+import { carryOver, initialState, parseState, studyTimes, type State, type Task } from './state'
 import { achievement, streak } from './stats'
+import { dayRange, HOUR } from './time'
 
 const task = (over: Partial<Task>): Task => ({ id: 'a', date: '2026-12-30', subjectId: 's1', text: '비문학', status: 'todo', carried: false, ...over })
 const withTasks = (...tasks: Task[]): State => ({ ...initialState(), tasks })
@@ -65,4 +66,13 @@ test('연속 공부일: 오늘 아직 안 했으면 어제까지로 센다', () 
   expect(streak((d) => studied.has(d), '2026-12-30')).toBe(3)
   expect(streak((d) => studied.has(d), '2026-12-29')).toBe(3)
   expect(streak((d) => studied.has(d), '2027-01-01')).toBe(0)
+})
+
+test('직접 쓴 시간은 타임테이블 기록에 더해지고, 이상한 값은 버린다', () => {
+  const [from] = dayRange('2026-12-30', 6)
+  const s = parseState({ ...initialState(), sessions: [{ id: 'a', subjectId: 's1', start: from, end: from + HOUR }],
+    extra: { '2026-12-30': { s1: HOUR, s2: 2 * HOUR, 없음: HOUR, s3: -5 }, 어제: { s1: 1 } } })!
+  expect(studyTimes(s, s.sessions, ['2026-12-30'])).toEqual({ s1: 2 * HOUR, s2: 2 * HOUR })
+  expect(studyTimes(s, s.sessions, ['2026-12-29', '2026-12-30'])).toEqual({ s1: 2 * HOUR, s2: 2 * HOUR })
+  expect(studyTimes(s, s.sessions, ['2026-12-31'])).toEqual({})
 })

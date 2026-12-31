@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { sum, timeBySubject, type Session } from '../lib/sessions'
-import { goalKey, type State } from '../lib/state'
+import { sum, type Session } from '../lib/sessions'
+import { goalKey, studyTimes, type State } from '../lib/state'
 import { achievement, streak } from '../lib/stats'
-import { addDays, addMonths, dayOfMonth, dayRange, formatDate, formatDuration, formatMonth, HOUR, monthDays, weekday, weekOf } from '../lib/time'
+import { addDays, addMonths, dayOfMonth, formatDate, formatDuration, formatMonth, HOUR, monthDays, weekday, weekOf } from '../lib/time'
 import { hue, Icon, Segmented } from '../ui'
 import { Box, GoalText, type Go } from './widgets'
 
@@ -11,10 +11,9 @@ export function Review({ state, sessions, date, today, studied, go }: {
 }) {
   const [span, setSpan] = useState<'week' | 'month'>('month')
   const [hover, setHover] = useState<string | null>(null)
-  const { dayStart } = state.settings
   const keys = span === 'week' ? weekOf(date) : monthDays(date)
   const days = keys.map((d) => ({ date: d, time: studied(d) }))
-  const bySubject = timeBySubject(sessions, dayRange(keys[0], dayStart)[0], dayRange(keys.at(-1)!, dayStart)[1])
+  const bySubject = studyTimes(state, sessions, keys)
   const subjects = state.subjects.filter((s) => bySubject[s.id]).sort((a, b) => bySubject[b.id] - bySubject[a.id])
   const total = sum(bySubject)
   const studiedDays = days.filter((d) => d.time > 0).length
@@ -87,9 +86,9 @@ export function Review({ state, sessions, date, today, studied, go }: {
       </Box>
       {span === 'month' && (
         <div className="reflect">
-          <Box title="GOOD" label="잘한 점"><GoalText state={state} id={goalKey('good', date)} label="잘한 점" placeholder="이번 달 잘한 점" /></Box>
-          <Box title="BAD" label="아쉬운 점"><GoalText state={state} id={goalKey('bad', date)} label="아쉬운 점" placeholder="이번 달 아쉬운 점" /></Box>
-          <Box title="NEXT" label="다음 달에 할 것"><GoalText state={state} id={goalKey('next', date)} label="다음 달에 할 것" placeholder="다음 달에 바꿀 것" /></Box>
+          <Box title="GOOD" label="잘한 점" ink={`review/${date.slice(0, 7)}/good`}><GoalText state={state} id={goalKey('good', date)} label="잘한 점" placeholder="이번 달 잘한 점" /></Box>
+          <Box title="BAD" label="아쉬운 점" ink={`review/${date.slice(0, 7)}/bad`}><GoalText state={state} id={goalKey('bad', date)} label="아쉬운 점" placeholder="이번 달 아쉬운 점" /></Box>
+          <Box title="NEXT" label="다음 달에 할 것" ink={`review/${date.slice(0, 7)}/next`}><GoalText state={state} id={goalKey('next', date)} label="다음 달에 할 것" placeholder="다음 달에 바꿀 것" /></Box>
         </div>
       )}
     </div>

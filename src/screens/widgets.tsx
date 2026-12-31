@@ -2,19 +2,23 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { newId } from '../lib/sessions'
 import { EMPTY_NOTE, WATER_CUPS, type Habit, type Note, type State } from '../lib/state'
 import { addMonths, dayOfMonth, formatDate, monthGrid, weekday } from '../lib/time'
+import { InkLayer } from '../InkLayer'
 import { update } from '../store'
 import { Icon, Modal } from '../ui'
 
 export type Go = (hash: string) => void
 
 /** 굿노트 속지처럼 알약 모양 제목이 붙은 칸 */
-export function Box({ title, label, aside, className = '', children }: {
+export function Box({ title, label, aside, className = '', ink, children }: {
   title: string; label?: string; aside?: ReactNode; className?: string; children: ReactNode
+  /** 펜으로 쓸 수 있는 칸이면 글씨를 저장할 이름 */
+  ink?: string
 }) {
   return (
     <section className={`box ${className}`} aria-label={label ?? title}>
       <div className="box-head"><h2>{title}</h2>{aside}</div>
       {children}
+      {ink && <InkLayer id={ink} />}
     </section>
   )
 }

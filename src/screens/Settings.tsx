@@ -1,4 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { allInk, replaceInk } from '../ink'
+import { parseInk, type Ink } from '../lib/ink'
 import { newId } from '../lib/sessions'
 import { COLOR_COUNT, FONTS, parseState, type Font, type Settings as SettingsType, type State, type Subject, type Theme } from '../lib/state'
 import { toKey } from '../lib/time'
@@ -10,7 +12,7 @@ const FONT_NAMES: Record<Font, string> = { melody: '하이멜로디', pen: '나�
 const COLOR_NAMES = ['산호', '하늘', '겨자', '보라', '초록', '분홍', '올리브', '청록']
 
 export function Settings({ state }: { state: State }) {
-  const [restoring, setRestoring] = useState<State | null>(null)
+  const [restoring, setRestoring] = useState<{ state: State; ink: Record<string, Ink> | null } | null>(null)
   const file = useRef<HTMLInputElement>(null)
   const { settings, subjects } = state
   const set = (n: Partial<SettingsType>) => update((s) => ({ ...s, settings: { ...s.settings, ...n } }))
@@ -29,8 +31,10 @@ export function Settings({ state }: { state: State }) {
     const free = Array.from({ length: COLOR_COUNT }, (_, i) => i).find((i) => !used.includes(i))
     update((s) => ({ ...s, subjects: [...s.subjects, { id: newId(), name, color: free ?? subjects.length % COLOR_COUNT, hidden: false }] }))
   }
-  const backup = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(getState())], { type: 'application/json' }))
+  const backup = async () => {
+    const ink = await allInk().catch(() => null)
+    if (!ink) return notify('펜 글씨를 읽지 못해 백업하지 못했어요. 다시 시도해 주세요.')
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...getState(), ink })], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
     a.download = `solplan-${toKey(new Date())}.json`
@@ -39,10 +43,22 @@ export function Settings({ state }: { state: State }) {
   }
   const pick = async (f: File | undefined) => {
     if (!f) return
-    let parsed: State | null = null
-    try { parsed = parseState(JSON.parse(await f.text())) } catch { /* 아래에서 안내 */ }
-    if (parsed) setRestoring({ ...parsed, timer: null })
+    let raw: { ink?: unknown } | null = null
+    try { raw = JSON.parse(await f.text()) } catch { /* 아래에서 안내 */ }
+    const parsed = parseState(raw)
+    if (parsed) setRestoring({ state: { ...parsed, timer: null }, ink: parseInk(raw!.ink) })
     else notify('SOLPLAN 백업 파일이 아니에요. 지금 기록은 그대로예요.')
+  }
+
+  const restore = async ({ state: next, ink }: NonNullable<typeof restoring>) => {
+    setRestoring(null)
+    try {
+      const before = await allInk()
+      if (ink) await replaceInk(ink)
+      update(() => next, '백업을 불러왔어요', () => { if (ink) replaceInk(before).catch(() => notify('펜 글씨를 되돌리지 못했어요.')) })
+    } catch {
+      notify('펜 글씨를 저장하지 못해 백업을 불러오지 않았어요. 지금 기록은 그대로예요.')
+    }
   }
 
   return (
@@ -116,10 +132,10 @@ export function Settings({ state }: { state: State }) {
       </div>
       {restoring && (
         <Modal title="백업 불러오기" onClose={() => setRestoring(null)}>
-          <p>이 기기의 기록이 백업 내용으로 바뀌어요. 백업에는 할 일 {restoring.tasks.length}개, 공부 기록 {restoring.sessions.length}개가 들어 있어요.</p>
+          <p>이 기기의 기록이 백업 내용으로 바뀌어요. 백업에는 할 일 {restoring.state.tasks.length}개, 공부 기록 {restoring.state.sessions.length}개가 들어 있어요.{restoring.ink ? ' 펜 글씨도 함께 바뀌어요.' : ' 펜 글씨는 백업에 없어서 지금 것이 그대로 남아요.'}</p>
           <div className="form-row">
             <button type="button" className="plain" onClick={() => setRestoring(null)}>취소</button>
-            <button type="button" className="primary" onClick={() => { update(() => restoring, '백업을 불러왔어요'); setRestoring(null) }}>불러오기</button>
+            <button type="button" className="primary" onClick={() => restore(restoring)}>불러오기</button>
           </div>
         </Modal>
       )}

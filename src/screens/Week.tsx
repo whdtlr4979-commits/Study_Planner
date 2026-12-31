@@ -2,6 +2,7 @@ import type { State } from '../lib/state'
 import { goalKey } from '../lib/state'
 import { achievement } from '../lib/stats'
 import { addDays, dayOfMonth, formatDate, formatDuration, weekday, weekOf } from '../lib/time'
+import { InkLayer } from '../InkLayer'
 import { hue, Icon } from '../ui'
 import { STATUS_LABEL, StatusMark } from './Day'
 import { Schedule } from './Schedule'
@@ -29,7 +30,7 @@ export function Week({ state, date, today, studied, go }: { state: State; date: 
       </header>
       <div className="side">
         <Box title="CALENDAR" label="달력" className="calendar-box"><MiniCalendar date={date} today={today} marked={(d) => days.includes(d)} go={go} week /></Box>
-        <Box title="WEEKLY GOAL" label="이번 주 목표"><GoalText state={state} id={goalKey('week', days[0])} label="이번 주 목표" placeholder="이번 주에 꼭 끝낼 것" /></Box>
+        <Box title="WEEKLY GOAL" label="이번 주 목표" ink={`week/${days[0]}/goal`}><GoalText state={state} id={goalKey('week', days[0])} label="이번 주 목표" placeholder="이번 주에 꼭 끝낼 것" /></Box>
         <Schedule events={events} today={today} date={days.includes(today) ? today : days[0]} />
       </div>
       <div className="week">
@@ -54,6 +55,7 @@ export function Week({ state, date, today, studied, go }: { state: State; date: 
                   )
                 })}
               </ul>
+              <InkLayer id={`week/${d}`} />
             </section>
           )
         })}

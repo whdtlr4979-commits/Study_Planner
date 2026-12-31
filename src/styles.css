@@ -125,8 +125,10 @@ h1 { font-size: 27px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.
 .day .habit-box { flex: 1; }
 .subject + .subject { margin-top: 9px; }
 .subject-head { display: flex; align-items: center; gap: 10px; min-height: 28px; }
-.subject-time { margin-left: auto; font-size: 18px; }
-.lines { min-height: calc(var(--row) * 2); cursor: text; background: repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--hair) calc(var(--row) - 1px) var(--row)); }
+.subject-time { margin-left: auto; font-size: 18px; min-height: 32px; }
+button.subject-time { padding: 0 4px; border-radius: 6px; } button.subject-time:hover { background: var(--soft); }
+.subject-time.none { font: 600 13px 'Pretendard Variable', sans-serif; color: var(--faint); }
+.lines { cursor: text; background: repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--hair) calc(var(--row) - 1px) var(--row)); }
 .task { display: flex; }
 .check { width: 36px; height: var(--row); display: grid; place-items: center; flex: none; margin-left: -6px; }
 .mark { width: 25px; height: 25px; flex: none; fill: none; stroke: var(--pen); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -214,7 +216,7 @@ h1 { font-size: 27px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.
 .month-weekday { font-size: 12.5px; font-weight: 700; padding: 4px 9px; }
 .week-link { font-size: 12px; font-weight: 700; background: var(--soft); border-radius: 8px 0 0 8px; margin: 3px 3px 3px 0; }
 .week-link:hover { background: var(--hair); }
-.month-day { padding: 7px 9px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; border: 1px solid var(--line); border-width: 1px 0 0 1px; min-width: 0; overflow: hidden; }
+.month-day { padding: 7px 9px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; border: 1px solid var(--line); border-width: 1px 0 0 1px; min-width: 0; }
 .month-day:nth-child(8n) { border-right-width: 1px; }
 .month-day:hover { background: var(--soft); }
 .month-day.is-today { box-shadow: inset 0 0 0 1.5px var(--pill); }
@@ -295,6 +297,29 @@ th { font-size: 12px; } td { font: 19px/30px var(--hand); color: var(--pen); }
 .fonts button[aria-pressed='true'] { background: var(--soft); border-color: var(--pill); box-shadow: inset 0 0 0 1px var(--pill); }
 select { height: 38px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
 
+/* 펜으로 쓰기 */
+@media (min-width: 701px) { .links { min-height: 54px; } }
+.ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.box, .goal, .lines, .month-day { position: relative; }
+.ink.on { pointer-events: all; cursor: crosshair; touch-action: pan-x pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; outline: 1.5px dashed var(--line); outline-offset: -3px; border-radius: inherit; }
+.ink.on.finger { touch-action: none; }
+.ink-0 { fill: var(--pen); background: var(--pen); } .ink-1 { fill: var(--red); background: var(--red); } .ink-2 { fill: var(--c1); background: var(--c1); }
+.ink-3 { fill: #ffd52e; background: #ffd52e; } .ink-4 { fill: #ff8fb8; background: #ff8fb8; } .ink-5 { fill: #7ddc8c; background: #7ddc8c; }
+path.ink-3, path.ink-4, path.ink-5 { opacity: 0.45; }
+.box:has(> .ink), .goal { min-height: calc(var(--ink, 0px) + 14px); }
+.lines { min-height: max(calc(var(--row) * 2), calc(var(--ink, 0px) + var(--row) * 1.5)); }
+[data-inked] ::placeholder { color: transparent; }
+.pen-toggle { display: flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 13px 0 9px; margin-right: 6px; border: 1px solid var(--line); border-radius: 99px; font-weight: 650; }
+.pen-toggle[aria-pressed='true'] { background: var(--pill); border-color: var(--pill); color: #fff; }
+.ink-bar { position: fixed; left: calc(50% - 23px); top: calc(5px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 2px; padding: 4px 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 18px rgb(0 0 0 / 0.16); }
+.ink-bar button { min-width: 40px; height: 40px; padding: 0 10px; border-radius: 10px; font-weight: 600; white-space: nowrap; display: grid; place-items: center; }
+.ink-bar .nib, .ink-bar .marker { padding: 0; }
+.ink-bar button[aria-pressed='true'] { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--pill); }
+.ink-bar .nib i { width: 18px; height: 18px; border-radius: 50%; } .ink-bar .marker i { width: 24px; height: 13px; border-radius: 3px; }
+.ink-bar .done { background: var(--pill); color: #fff; margin-left: 6px; padding: 0 14px; }
+/* 펜을 쓰는 동안에는 도구가 메뉴 자리를 대신한다 */
+.planner:has(.ink-bar) .links { visibility: hidden; }
+
 /* 대화상자와 알림 */
 dialog { border: 0; padding: 0; border-radius: 16px; background: var(--paper); color: inherit; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
 dialog::backdrop { background: rgb(20 25 22 / 0.4); }
@@ -348,7 +373,7 @@ dialog::backdrop { background: rgb(20 25 22 / 0.4); }
   :root { --row: 38px; }
   .planner { display: block; padding-top: env(safe-area-inset-top); }
   .links { position: fixed; inset: auto 0 0; z-index: 6; background: var(--paper); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 2px; }
-  .links .brand { display: none; }
+  .links .brand, .pen-toggle, .ink-bar { display: none; }
   .links a { padding: 0; height: 44px; display: grid; place-items: center; font-size: 13.5px; }
   .links a[aria-current] { background: var(--pill); color: #fff; }
   .months { display: none; }

@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { newId, sum, timeBySubject, type Session } from '../lib/sessions'
-import { carryOver, type PlanEvent, type State, type Subject, type Task, type TaskStatus } from '../lib/state'
+import { carryOver, studyTimes, type PlanEvent, type State, type Subject, type Task, type TaskStatus } from '../lib/state'
 import { achievement } from '../lib/stats'
-import { addDays, dayRange, dday, formatDate, formatDuration, weekday, weekOf } from '../lib/time'
+import { addDays, dayRange, dday, formatDate, formatDuration, HOUR, MIN, weekday, weekOf } from '../lib/time'
 import { startTimer, stopTimer } from '../lib/timer'
+import { InkLayer } from '../InkLayer'
 import { update } from '../store'
 import { hue, Icon, Modal, Segmented, SubjectSelect } from '../ui'
 import { EventModal } from './Schedule'
@@ -18,7 +19,8 @@ export function Day({ state, sessions, date, today, now, studied, go }: Props) {
   const [editing, setEditing] = useState<Task | null>(null)
   const [ddayEdit, setDday] = useState<PlanEvent | 'new' | null>(null)
   const tasks = state.tasks.filter((t) => t.date === date)
-  const times = timeBySubject(sessions, ...dayRange(date, state.settings.dayStart))
+  const times = studyTimes(state, sessions, [date])
+  const [timing, setTiming] = useState<Subject | null>(null)
   const rate = achievement(tasks)
   const [note, setNote] = noteFor(state, date)
   const ddays = state.events.filter((e) => e.dday && e.date >= date).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3)
@@ -50,6 +52,7 @@ export function Day({ state, sessions, date, today, now, studied, go }: Props) {
           <textarea rows={1} value={note.goal} maxLength={100} placeholder="한 줄로 써 보세요" enterKeyHint="done"
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() } }}
             onChange={(e) => setNote({ goal: e.target.value.replace(/\n/g, ' ') })} />
+          <InkLayer id={`${date}/goal`} />
         </label>
         <dl className="day-sums">
           <div><dt>공부 시간</dt><dd>{formatDuration(sum(times))}</dd></div>
@@ -78,12 +81,12 @@ export function Day({ state, sessions, date, today, now, studied, go }: Props) {
         {events.length > 0 && <p className="day-events">{events.map((e) => <span key={e.id}>{e.title}</span>)}</p>}
         {subjects.map((s) => (
           <SubjectBlock key={s.id + date} subject={s} date={date} time={times[s.id] ?? 0} tasks={tasks.filter((t) => t.subjectId === s.id)}
-            running={state.timer?.subjectId === s.id && state.timer.phase === 'focus'} canTime={date === today} onEdit={setEditing} />
+            running={state.timer?.subjectId === s.id && state.timer.phase === 'focus'} canTime={date === today} onEdit={setEditing} onTime={date <= today ? setTiming : undefined} />
         ))}
         <button type="button" className="text-button manage" onClick={() => go('settings')}>과목 바꾸기</button>
       </Box>
 
-      <Box title="MEMO" label="하루 돌아보기" className="memo-box">
+      <Box title="MEMO" label="하루 돌아보기" className="memo-box" ink={`${date}/memo`}>
         <textarea className="dotted" value={note.review} maxLength={1000} aria-label="하루 돌아보기" placeholder="잘한 점, 아쉬운 점, 내일 바꿀 점"
           onChange={(e) => setNote({ review: e.target.value })} />
       </Box>
@@ -91,14 +94,15 @@ export function Day({ state, sessions, date, today, now, studied, go }: Props) {
       <Timetable key={date} state={state} sessions={sessions} date={date} now={now} />
 
       {editing && <TaskModal task={editing} state={state} carryLabel={carryLabel} carryTo={carryTo} onClose={() => setEditing(null)} />}
+      {timing && <StudyTimeModal subject={timing} date={date} total={times[timing.id] ?? 0} onClose={() => setTiming(null)}
+        painted={timeBySubject(sessions, ...dayRange(date, state.settings.dayStart))[timing.id] ?? 0} />}
       {ddayEdit && <EventModal event={ddayEdit === 'new' ? undefined : ddayEdit} date={date} dday onClose={() => setDday(null)} />}
     </div>
   )
 }
 
-function SubjectBlock({ subject, tasks, date, time, running, canTime, onEdit }: {
-  subject: Subject; tasks: Task[]; date: string; time: number; running: boolean; canTime: boolean; onEdit: (t: Task) => void
-}) {
+function SubjectBlock({ subject, tasks, date, time, running, canTime, onEdit, onTime }: {
+  subject: Subject; tasks: Task[]; date: string; time: number; running: boolean; canTime: boolean; onEdit: (t: Task) => void; onTime?: (s: Subject) => void }) {
   const line = useRef<HTMLInputElement>(null)
   const write = () => {
     const input = line.current!
@@ -113,7 +117,9 @@ function SubjectBlock({ subject, tasks, date, time, running, canTime, onEdit }: 
     <div className="subject" style={hue(subject.color)}>
       <div className="subject-head">
         <h3 className="tag">{subject.name}</h3>
-        <span className="subject-time">{time > 0 && formatDuration(time)}</span>
+        {onTime
+          ? <button type="button" className={`subject-time${time > 0 ? '' : ' none'}`} aria-label={`${subject.name} 공부 시간 쓰기`} onClick={() => onTime(subject)}>{time > 0 ? formatDuration(time) : '시간 쓰기'}</button>
+          : <span className="subject-time" />}
         {canTime && (
           <button type="button" className={`round${running ? ' on' : ''}`} aria-label={running ? `${subject.name} 타이머 멈추기` : `${subject.name} 타이머 시작`}
             onClick={() => (running ? update((s) => stopTimer(s, Date.now()), '타이머를 멈췄어요') : update((s) => startTimer(s, subject.id, 'stopwatch', Date.now())))}>
@@ -138,8 +144,42 @@ function SubjectBlock({ subject, tasks, date, time, running, canTime, onEdit }: 
           <input ref={line} maxLength={200} autoComplete="off" enterKeyHint="enter" aria-label={`${subject.name} 할 일 쓰기`}
             placeholder={tasks.length ? '' : '할 일 쓰기'} onBlur={write} />
         </form>
+        <InkLayer id={`${date}/${subject.id}`} />
       </div>
     </div>
+  )
+}
+
+/** 하루 합계를 받아서, 타임테이블에 칠한 시간을 뺀 나머지를 저장한다 */
+function StudyTimeModal({ subject, date, total, painted, onClose }: { subject: Subject; date: string; total: number; painted: number; onClose: () => void }) {
+  const [error, setError] = useState('')
+  const minutes = Math.floor(total / MIN)
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const next = Number(f.get('h')) * 60 + Number(f.get('m'))
+    if (next === minutes) return onClose()
+    if (next > 24 * 60) return setError('하루는 24시간을 넘을 수 없어요.')
+    if (next < Math.floor(painted / MIN)) return setError(`타임테이블에 ${formatDuration(painted)}이 칠해져 있어요. 줄이려면 타임테이블에서 지우개로 지워 주세요.`)
+    update((s) => {
+      const { [subject.id]: _, ...rest } = s.extra[date] ?? {}
+      const ms = next * MIN - painted
+      return { ...s, extra: { ...s.extra, [date]: ms > 0 ? { ...rest, [subject.id]: ms } : rest } }
+    }, `${subject.name} 공부 시간을 적었어요`)
+    onClose()
+  }
+  return (
+    <Modal title={`${subject.name} 공부 시간`} onClose={onClose}>
+      <form onSubmit={submit} className="form">
+        <p>{formatDate(date)}에 공부한 시간을 모두 합쳐 적어 주세요.{painted >= MIN && ` 타임테이블에 칠한 ${formatDuration(painted)}도 들어 있어요.`}</p>
+        <div className="form-row">
+          <label>시간<input type="number" name="h" inputMode="numeric" min={0} max={24} step={1} defaultValue={Math.floor(total / HOUR) || ''} placeholder="0" autoFocus /></label>
+          <label>분<input type="number" name="m" inputMode="numeric" min={0} max={59} step={1} defaultValue={minutes % 60 || ''} placeholder="0" /></label>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary">적기</button>
+      </form>
+    </Modal>
   )
 }
 

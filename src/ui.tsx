@@ -7,6 +7,7 @@ const PATHS = {
   prev: 'M14 6l-6 6 6 6',
   next: 'M10 6l6 6-6 6',
   close: 'M6 6l12 12M18 6L6 18',
+  pen: 'M5 19l1-4.5L16.5 4l3.5 3.5L9.5 18zM14 6.5l3.5 3.5',
 }
 export type IconName = keyof typeof PATHS
 

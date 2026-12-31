@@ -51,12 +51,12 @@ function commit(state: State, toast: Toast | null) {
   if (toast) toastTimer = window.setTimeout(() => set({ toast: null }), 6000)
 }
 
-/** 상태를 바꾼다. message를 주면 되돌리기 버튼이 있는 알림을 띄운다. */
-export function update(fn: (s: State) => State, message?: string) {
+/** 상태를 바꾼다. message를 주면 되돌리기 버튼이 있는 알림을 띄운다. onUndo는 상태 밖의 것을 함께 되돌릴 때 쓴다. */
+export function update(fn: (s: State) => State, message?: string, onUndo?: () => void) {
   const before = snap.state
   const next = fn(before)
   if (next === before) return
-  commit(next, message ? { text: message, undo: () => commit(before, null) } : null)
+  commit(next, message ? { text: message, undo: () => { commit(before, null); onUndo?.() } } : null)
 }
 
 export function notify(text: string) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { sum, timeBySubject, type Session } from '../lib/sessions'
-import type { State } from '../lib/state'
-import { dayRange, formatClock, formatDuration, HOUR, MIN } from '../lib/time'
+import { sum, type Session } from '../lib/sessions'
+import { studyTimes, type State } from '../lib/state'
+import { formatClock, formatDuration, HOUR, MIN } from '../lib/time'
 import { startTimer, stopTimer, type TimerMode } from '../lib/timer'
 import { update } from '../store'
 import { Digits, hue, Icon, Segmented } from '../ui'
@@ -20,7 +20,7 @@ export function TimerPage({ state, sessions, today, now }: { state: State; sessi
   const { timer, settings } = state
   const [picked, setPicked] = useState<TimerMode>('stopwatch')
   const mode = timer?.mode ?? picked
-  const times = timeBySubject(sessions, ...dayRange(today, settings.dayStart))
+  const times = studyTimes(state, sessions, [today])
   const current = state.subjects.find((s) => s.id === timer?.subjectId)
 
   // 타이머 화면을 보는 동안 화면이 꺼지지 않게 한다(지원하는 기기만)

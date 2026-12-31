@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { sum, timeBySubject } from './lib/sessions'
-import { liveSessions } from './lib/state'
-import { dayRange, isDateKey, plannerDate } from './lib/time'
+import { sum } from './lib/sessions'
+import { liveSessions, studyTimes } from './lib/state'
+import { isDateKey, plannerDate } from './lib/time'
 import { advanceTimer, stopTimer } from './lib/timer'
 import { Day } from './screens/Day'
 import { Month } from './screens/Month'
@@ -9,6 +9,8 @@ import { Review } from './screens/Review'
 import { Settings } from './screens/Settings'
 import { timerClock, TimerPage } from './screens/TimerPage'
 import { Week } from './screens/Week'
+import { setTool, useTool } from './ink'
+import { InkBar } from './InkLayer'
 import { notify, update, useStore } from './store'
 import { Digits, hue, Icon, Logo } from './ui'
 
@@ -52,13 +54,14 @@ function chime() {
 export function App() {
   const { state, toast, saveFailed } = useStore()
   const { timer, settings } = state
+  const pen = useTool().on
   const [now, setNow] = useState(Date.now)
   const [tab, param] = useHash().split('/')
   const screen = SCREENS.find((s) => s === tab) ?? 'day'
   const today = plannerDate(now, settings.dayStart)
   const date = isDateKey(param) ? param : today
   const sessions = liveSessions(state, now)
-  const studied = (d: string) => sum(timeBySubject(sessions, ...dayRange(d, settings.dayStart)))
+  const studied = (d: string) => sum(studyTimes(state, sessions, [d]))
   const current = state.subjects.find((s) => s.id === timer?.subjectId)
   const clock = timer ? timerClock(state, now) : ''
 
@@ -111,6 +114,7 @@ export function App() {
     <div className="planner">
       <nav className="links" aria-label="메뉴">
         <a className="brand" href="#/day"><Logo />SOLPLAN</a>
+        {dated && <button type="button" className="pen-toggle" aria-pressed={pen} onClick={() => setTool({ on: !pen })}><Icon name="pen" />펜으로 쓰기</button>}
         {SCREENS.map((s) => <a key={s} href={link(s)} aria-current={screen === s ? 'page' : undefined}>{LABELS[s]}</a>)}
       </nav>
       <nav className="months" aria-label={`${year}년 월 바로가기`}>
@@ -128,6 +132,7 @@ export function App() {
         {screen === 'review' && <Review state={state} sessions={sessions} date={date} today={today} studied={studied} go={go} />}
         {screen === 'settings' && <Settings state={state} />}
       </main>
+      {pen && dated && <InkBar />}
       <div className="floating">
         {toast && (
           <div className="toast" role="status">
