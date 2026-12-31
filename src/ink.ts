@@ -1,28 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { openStore } from './db'
 import type { Ink } from './lib/ink'
+import { mergeInk, same, type InkMap } from './lib/merge'
 import { notify } from './store'
 
 // 펜 글씨는 용량이 커서 localStorage 대신 IndexedDB에 칸마다 따로 저장한다
-const STORE = 'ink'
-let opening: Promise<IDBDatabase> | undefined
-const open = () => (opening ??= new Promise<IDBDatabase>((ok, fail) => {
-  const r = indexedDB.open('solplan', 1)
-  r.onupgradeneeded = () => r.result.createObjectStore(STORE)
-  r.onsuccess = () => {
-    // 브라우저가 연결을 끊으면 다음에 다시 연다
-    r.result.onclose = () => { opening = undefined }
-    ok(r.result)
-  }
-  r.onerror = () => { opening = undefined; fail(r.error) }
-}))
-async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-  const tx = (await open()).transaction(STORE, mode)
-  const req = work(tx.objectStore(STORE))
-  return new Promise((ok, fail) => {
-    tx.oncomplete = () => ok(req ? req.result : undefined)
-    tx.onerror = tx.onabort = () => fail(tx.error)
-  })
-}
+const run = openStore('solplan', 'ink')
 
 export interface Tool { on: boolean; pen: number; eraser: boolean; thick: boolean; finger: boolean }
 const PEN_SEEN = 'solplan:pen'
@@ -46,9 +29,13 @@ async function load(id: string) {
   cache.set(id, found ?? null)
   if (found) emit()
 }
+let changed = () => {}
+/** 펜 글씨가 바뀔 때마다 부른다 */
+export const onInkChange = (fn: () => void) => { changed = fn }
 function save(id: string, ink: Ink | null) {
   cache.set(id, ink)
   emit()
+  changed()
   run('readwrite', (s) => { if (ink) s.put(ink, id); else s.delete(id) }).catch(() => notify('펜 글씨를 저장하지 못했어요. 저장 공간을 비우거나 시크릿 모드를 꺼 주세요.'))
 }
 
@@ -96,4 +83,21 @@ export async function replaceInk(all: Record<string, Ink>) {
   for (const [id, ink] of Object.entries(all)) cache.set(id, ink)
   history = []
   emit()
+  changed()
+}
+/** 드라이브에서 온 글씨를 반영한다. 그 사이에 새로 쓴 획은 지키면서 합친다 */
+export async function applyInk(before: InkMap, after: InkMap) {
+  const next: [string, Ink | null][] = []
+  for (const id of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (same(before[id], after[id])) continue
+    const now: InkMap = {}
+    const current = cache.has(id) ? cache.get(id) : before[id]
+    if (current) now[id] = current
+    const pick = (m: InkMap): InkMap => (m[id] ? { [id]: m[id] } : {})
+    next.push([id, mergeInk(pick(before), now, pick(after))[id] ?? null])
+  }
+  for (const [id, ink] of next) cache.set(id, ink)
+  history = history.filter(([id]) => !next.some(([n]) => n === id))
+  emit()
+  await run('readwrite', (s) => { for (const [id, ink] of next) if (ink) s.put(ink, id); else s.delete(id) })
 }

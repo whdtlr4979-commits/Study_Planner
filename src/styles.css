@@ -320,6 +320,16 @@ path.ink-3, path.ink-4, path.ink-5 { opacity: 0.45; }
 /* 펜을 쓰는 동안에는 도구가 메뉴 자리를 대신한다 */
 .planner:has(.ink-bar) .links { visibility: hidden; }
 
+/* 로그인 */
+.login { min-height: 100dvh; max-width: 380px; margin: 0 auto; padding: 40px 24px 12vh; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.login .logo { width: 52px; height: 52px; margin-left: -6px; }
+.login h1 { font-size: 32px; font-weight: 800; letter-spacing: 0.04em; padding: 0; }
+.login p { font-size: 16px; line-height: 1.6; }
+.login .login-note { font-size: 13.5px; color: var(--faint); } .login a { color: inherit; }
+.google { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; border: 1px solid #747775; border-radius: 10px; background: #fff; color: #1f1f1f; font-weight: 650; font-size: 16px; margin-top: 8px; }
+.reconnect { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 17px 0 14px; border-radius: 99px; background: #fff; color: #1f1f1f; border: 1px solid #c4c7c5; font-weight: 650; box-shadow: 0 3px 12px rgb(0 0 0 / 0.16); }
+.account { margin-bottom: 24px; } .account p { margin: 6px 0; } .account small { color: var(--faint); font-size: 13px; }
+
 /* 대화상자와 알림 */
 dialog { border: 0; padding: 0; border-radius: 16px; background: var(--paper); color: inherit; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
 dialog::backdrop { background: rgb(20 25 22 / 0.4); }

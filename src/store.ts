@@ -43,11 +43,16 @@ function flush() {
   }
 }
 
+let changed = () => {}
+/** 이 기기에서 기록이 바뀔 때마다 부른다 */
+export const onStateChange = (fn: () => void) => { changed = fn }
+
 function commit(state: State, toast: Toast | null) {
   clearTimeout(toastTimer)
   clearTimeout(saveTimer)
   saveTimer = window.setTimeout(flush, 200)
   set({ state, toast })
+  changed()
   if (toast) toastTimer = window.setTimeout(() => set({ toast: null }), 6000)
 }
 
@@ -57,6 +62,17 @@ export function update(fn: (s: State) => State, message?: string, onUndo?: () =>
   const next = fn(before)
   if (next === before) return
   commit(next, message ? { text: message, undo: () => { commit(before, null); onUndo?.() } } : null)
+}
+
+/** 드라이브에서 온 기록을 반영한다. 되돌리기가 방금 온 기록까지 지우지 않게 알림은 닫는다 */
+export function applyState(state: State) {
+  clearTimeout(saveTimer)
+  saveTimer = window.setTimeout(flush, 200)
+  set({ state, toast: null })
+}
+export function resetState() {
+  applyState(initialState())
+  flush()
 }
 
 export function notify(text: string) {

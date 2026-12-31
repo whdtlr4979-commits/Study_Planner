@@ -3,7 +3,9 @@ import { sum } from './lib/sessions'
 import { liveSessions, studyTimes } from './lib/state'
 import { isDateKey, plannerDate } from './lib/time'
 import { advanceTimer, stopTimer } from './lib/timer'
+import { LOGIN_REQUIRED } from './google'
 import { Day } from './screens/Day'
+import { GoogleMark, Login } from './screens/Login'
 import { Month } from './screens/Month'
 import { Review } from './screens/Review'
 import { Settings } from './screens/Settings'
@@ -12,6 +14,7 @@ import { Week } from './screens/Week'
 import { setTool, useTool } from './ink'
 import { InkBar } from './InkLayer'
 import { notify, update, useStore } from './store'
+import { login, useSync } from './sync'
 import { Digits, hue, Icon, Logo } from './ui'
 
 const SCREENS = ['day', 'week', 'month', 'timer', 'review', 'settings'] as const
@@ -55,6 +58,7 @@ export function App() {
   const { state, toast, saveFailed } = useStore()
   const { timer, settings } = state
   const pen = useTool().on
+  const { account, connected } = useSync()
   const [now, setNow] = useState(Date.now)
   const [tab, param] = useHash().split('/')
   const screen = SCREENS.find((s) => s === tab) ?? 'day'
@@ -110,6 +114,7 @@ export function App() {
   const year = date.slice(0, 4)
   const dated = screen !== 'timer' && screen !== 'settings'
 
+  if (LOGIN_REQUIRED && !account) return <Login />
   return (
     <div className="planner">
       <nav className="links" aria-label="메뉴">
@@ -134,6 +139,7 @@ export function App() {
       </main>
       {pen && dated && <InkBar />}
       <div className="floating">
+        {LOGIN_REQUIRED && !connected && screen !== 'settings' && <button type="button" className="reconnect" onClick={login}><GoogleMark />구글에 연결해 저장하기</button>}
         {toast && (
           <div className="toast" role="status">
             <span>{toast.text}</span>
